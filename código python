@@ -1,0 +1,73 @@
+### Arquivo 2: `scripts/cruzamento_risco_frota.py` (Código funcional para gerar a matriz)
+
+```python
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+# Base consolidada representando os principais modelos dos rankings de 2026
+dados_2026 = [
+    {"Modelo": "Fiat Strada", "Vendas_Acum_2026": 155874, "Indice_Sinistro": 58, "Categoria": "Picape"},
+    {"Modelo": "VW Polo", "Vendas_Acum_2026": 115200, "Indice_Sinistro": 62, "Categoria": "Hatch"},
+    {"Modelo": "VW Tera", "Vendas_Acum_2026": 94100, "Indice_Sinistro": 18, "Categoria": "SUV"},
+    {"Modelo": "Fiat Argo", "Vendas_Acum_2026": 89248, "Indice_Sinistro": 74, "Categoria": "Hatch"},
+    {"Modelo": "VW T-Cross", "Vendas_Acum_2026": 85400, "Indice_Sinistro": 45, "Categoria": "SUV"},
+    {"Modelo": "Chevrolet Onix", "Vendas_Acum_2026": 82829, "Indice_Sinistro": 92, "Categoria": "Hatch"},
+    {"Modelo": "Hyundai HB20", "Vendas_Acum_2026": 69673, "Indice_Sinistro": 89, "Categoria": "Hatch"},
+    {"Modelo": "Fiat Mobi", "Vendas_Acum_2026": 62139, "Indice_Sinistro": 71, "Categoria": "Subcompacto"},
+    {"Modelo": "BYD Dolphin Mini", "Vendas_Acum_2026": 51300, "Indice_Sinistro": 12, "Categoria": "Elétrico"},
+    {"Modelo": "Jeep Compass", "Vendas_Acum_2026": 47596, "Indice_Sinistro": 68, "Categoria": "SUV Médio"},
+    {"Modelo": "GWM Haval H6", "Vendas_Acum_2026": 38900, "Indice_Sinistro": 15, "Categoria": "Híbrido"},
+    {"Modelo": "Ford Ka (Fora de linha)", "Vendas_Acum_2026": 0, "Indice_Sinistro": 98, "Categoria": "Frota Legada"},
+    {"Modelo": "VW Gol (Fora de linha)", "Vendas_Acum_2026": 0, "Indice_Sinistro": 90, "Categoria": "Frota Legada"},
+]
+
+df = pd.DataFrame(dados_2026)
+
+def classificar_quadrante(row):
+    if row["Vendas_Acum_2026"] >= 60000 and row["Indice_Sinistro"] >= 70:
+        return "Zona de Duplo Risco"
+    elif row["Vendas_Acum_2026"] < 60000 and row["Indice_Sinistro"] >= 70:
+        return "Frota Legada (Alvo de Desmanche)"
+    elif row["Vendas_Acum_2026"] >= 35000 and row["Indice_Sinistro"] < 30:
+        return "Escudo Tecnológico (Novos/Eletrificados)"
+    else:
+        return "Risco Moderado / Regionalizado"
+
+df["Quadrante_Risco"] = df.apply(classificar_quadrante, axis=1)
+
+# Exibir tabela resumo no terminal
+print("=== CLASSIFICAÇÃO DE RISCO VEICULAR 2026 ===")
+print(df[["Modelo", "Vendas_Acum_2026", "Indice_Sinistro", "Quadrante_Risco"]].to_string(index=False))
+
+# Gerar gráfico de dispersão
+plt.figure(figsize=(11, 7))
+sns.set_style("whitegrid")
+
+sns.scatterplot(
+    data=df,
+    x="Vendas_Acum_2026",
+    y="Indice_Sinistro",
+    hue="Quadrante_Risco",
+    s=180,
+    palette="viridis"
+)
+
+for _, row in df.iterrows():
+    plt.text(
+        row["Vendas_Acum_2026"] + 2000,
+        row["Indice_Sinistro"] + 1,
+        row["Modelo"],
+        fontsize=9,
+        fontweight="bold"
+    )
+
+plt.axhline(70, color="red", linestyle="--", alpha=0.5, label="Limiar Alto Sinistro")
+plt.axvline(60000, color="gray", linestyle="--", alpha=0.5, label="Limiar Alta Venda 2026")
+plt.title("Matriz de Duplo Risco: Vendas 0km vs. Índice de Furtos/Roubos (Brasil 2026)", fontsize=13, fontweight="bold")
+plt.xlabel("Emplacamentos Acumulados em 2026 (Unidades)")
+plt.ylabel("Índice de Visibilidade Criminal (0-100)")
+plt.legend(loc="lower right")
+plt.tight_layout()
+plt.savefig("matriz_duplo_risco_2026.png", dpi=300)
+print("\nGráfico salvo como 'matriz_duplo_risco_2026.png'")
